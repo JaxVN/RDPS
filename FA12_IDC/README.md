@@ -7,7 +7,7 @@ Cài song song với bộ cũ `C:\FAST`, không đụng tới bộ cũ.
 | Thư mục | `C:\FAST\<MÃ>_FA12` | `C:\Soft\FAST\<MÃ>_FA12` |
 | SQL server | như cũ | `172.16.16.200` |
 | Port | port FA12 | port FA12 + 100 (VD HAN 1311 → 1411) |
-| Shortcut | Public Desktop | `Public\Desktop\FAST_2027\<MÃ>_FA12 - IDC 2027.lnk` |
+| Shortcut | Public Desktop, bản lưu `C:\FAST\<MÃ>_FA12.lnk` | `Public\Desktop\FAST_2027\<MÃ>_FA12 - IDC 2027.lnk`, bản lưu `C:\Soft\FAST\<MÃ>_FA12 - IDC 2027.lnk` |
 
 ## Các file
 
