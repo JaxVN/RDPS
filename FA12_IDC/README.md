@@ -1,0 +1,30 @@
+# FA12_IDC – bộ FAST trỏ về IDC (tuần kiểm thử 2027)
+
+Cài song song với bộ cũ `C:\FAST`, không đụng tới bộ cũ.
+
+| | Bộ cũ (HQ) | Bộ mới (IDC) |
+|---|---|---|
+| Thư mục | `C:\FAST\<MÃ>_FA12` | `C:\Soft\FAST\<MÃ>_FA12` |
+| SQL server | như cũ | `172.16.16.200` |
+| Port | port FA12 | port FA12 + 100 (VD HAN 1311 → 1411) |
+| Shortcut | Public Desktop | `Public\Desktop\FAST_2027\<MÃ>_FA12 - IDC 2027.lnk` |
+
+## Các file
+
+- `_Install.ps1`: cách cài chung. Sửa IP IDC, port, tên thư mục… ở đầu file này, 35 script công ty không phải sửa.
+- `<MÃ>_FA12_IDC.ps1`: mỗi công ty một file, chỉ đặt `$Code` và `$PkgUrl` (lấy đúng link gói cài trong `FA12/<MÃ>_FA12.ps1`), rồi gọi `_Install.ps1`.
+
+`_Install.ps1` làm 6 bước: tải gói cài của công ty → chép vào `C:\Soft\FAST\<MÃ>_FA12` → sửa `fastdb.xml` (DataSource, Port, và FastLoader nếu đang bằng Port; không đụng Password) → tạo shortcut trong `FAST_2027` → mở firewall cho exe của bộ mới (rule tên `FA12_IDC <MÃ> …`) → dọn file tạm.
+
+## Action1
+
+Mỗi công ty một script, đặt tên **`Deloy <MÃ>_FA12 IDC 2027`** để Help desk không chọn nhầm với bộ cũ. Nội dung script (đổi `HAN` thành mã công ty):
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Invoke-Expression (Invoke-WebRequest "https://raw.githubusercontent.com/JaxVN/RDPS/refs/heads/main/FA12_IDC/HAN_FA12_IDC.ps1" -UseBasicParsing).Content
+```
+
+Script trả mã 0 khi xong, 1 khi lỗi (dòng `LOI:` trong output cho biết lỗi gì). Chạy lại được, file trong bộ mới sẽ được ghi đè và `fastdb.xml` sửa lại từ đầu.
+
+Ngày cutover: đổi IP thành tên DNS ở dòng `$IdcServer` trong `_Install.ps1` nếu cần.
