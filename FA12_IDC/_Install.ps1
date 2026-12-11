@@ -7,6 +7,7 @@
 # Ket qua tren may:
 #   C:\Soft\FAST\<MA>_FA12                       bo cai, fastdb.xml tro ve IDC
 #   %PUBLIC%\Desktop\FAST_2027\<MA>_FA12 - IDC 2027.lnk
+#   C:\Soft\FAST\<MA>_FA12 - IDC 2027.lnk          ban luu cua shortcut
 # Bo cu C:\FAST va shortcut cu giu nguyen.
 # =====================================================================
 
@@ -107,7 +108,11 @@ try {
     $new.IconLocation     = "$target,0"
     $new.Description      = "FAST $Name - IDC 2027"
     $new.Save()
-    Write-Output "[$Name] Shortcut: $lnkPath"
+    # Giu them 1 ban trong C:\Soft\FAST (giong bo cu de C:\FAST\<MA>_FA12.lnk),
+    # de sau nay chep lai ra Desktop khi can.
+    $keep = Join-Path $Root (Split-Path $lnkPath -Leaf)
+    Copy-Item -Path $lnkPath -Destination $keep -Force
+    Write-Output "[$Name] Shortcut: $lnkPath (ban luu: $keep)"
 
     # 6. Firewall cho exe cua bo moi (ten rule khong bat dau bang "FAST"
     #    nen Allow_FAST_Firewall.ps1 chay lai cung khong xoa mat)
