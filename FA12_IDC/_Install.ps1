@@ -54,7 +54,19 @@ try {
     # 1. Tai va giai nen goi cai (cung goi ma script FA12\<MA>_FA12.ps1 dang dung)
     Write-Output "[$Name] Tai goi cai..."
     Invoke-WebRequest -Uri $PkgUrl -OutFile $Zip -UseBasicParsing
-    Expand-Archive -Path $Zip -DestinationPath $Stage -Force
+    # File zip bat dau bang "PK". Neu khong, SharePoint da tra ve trang HTML
+    # (thuong la trang dang nhap vi link chi chia se trong to chuc).
+    $fs = [IO.File]::OpenRead($Zip)
+    try { $b = New-Object byte[] 2; [void]$fs.Read($b, 0, 2) } finally { $fs.Close() }
+    if ($b[0] -ne 0x50 -or $b[1] -ne 0x4B) {
+        $kb = [math]::Round((Get-Item $Zip).Length / 1KB)
+        throw "Link khong tra ve file zip (nhan $kb KB, co the la trang dang nhap). Kiem tra link chia se SharePoint: can kieu 'Anyone with the link'."
+    }
+    try { Expand-Archive -Path $Zip -DestinationPath $Stage -Force }
+    catch {
+        $kb = [math]::Round((Get-Item $Zip).Length / 1KB)
+        throw "File zip tai ve bi hong ($kb KB): $($_.Exception.Message). Kiem tra lai file zip tren SharePoint."
+    }
 
     # 2. Tim thu muc bo cai trong goi (thu muc chua fastdb.xml)
     $Src = Join-Path $Stage $Name
