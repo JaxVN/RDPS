@@ -3,6 +3,9 @@
 # Cai bo FAST FA12 tro ve SQL IDC, chay song song voi bo cu C:\FAST.
 # Khong chay truc tiep file nay: no duoc goi tu <MA>_FA12_IDC.ps1,
 # file do dat san $Code (ma cong ty) va $PkgUrl (goi cai cua cong ty).
+# Hoac dat $SrcDir (thu muc bo cai co san tren may, vd C:\FAST\HAN_FA12)
+# thay cho $PkgUrl: khi do khong tai goi, chep thang tu thu muc nay.
+# BuildFromLocal.ps1 dung cach nay.
 #
 # Ket qua tren may:
 #   C:\Soft\FAST\<MA>_FA12                       bo cai, fastdb.xml tro ve IDC
@@ -37,7 +40,7 @@ function Fail([string]$Msg) {
 }
 
 if (-not $Code)   { Fail "Chua dat `$Code" }
-if (-not $PkgUrl) { Fail "Chua dat `$PkgUrl cho $Code" }
+if (-not $PkgUrl -and -not $SrcDir) { Fail "Chua dat `$PkgUrl (hoac `$SrcDir) cho $Code" }
 $Code = $Code.Trim().ToUpper()
 if (-not $PortFA12.ContainsKey($Code)) { Fail "Ma $Code khong co trong bang port" }
 
@@ -46,32 +49,42 @@ $Dest  = Join-Path $Root $Name
 $Stage = Join-Path $env:TEMP "FA12_IDC_$Name"
 $Zip   = "$Stage.zip"
 $Port  = $PortFA12[$Code] + $PortOffset
+$Local = [bool]$SrcDir
+$Pkg   = $Stage                  # noi chua noi dung goi cai
 
 try {
     if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
     New-Item $Stage, $Root, $Desk -ItemType Directory -Force | Out-Null
 
-    # 1. Tai va giai nen goi cai (cung goi ma script FA12\<MA>_FA12.ps1 dang dung)
-    Write-Output "[$Name] Tai goi cai..."
-    Invoke-WebRequest -Uri $PkgUrl -OutFile $Zip -UseBasicParsing
-    # File zip bat dau bang "PK". Neu khong, SharePoint da tra ve trang HTML
-    # (thuong la trang dang nhap vi link chi chia se trong to chuc).
-    $fs = [IO.File]::OpenRead($Zip)
-    try { $b = New-Object byte[] 2; [void]$fs.Read($b, 0, 2) } finally { $fs.Close() }
-    if ($b[0] -ne 0x50 -or $b[1] -ne 0x4B) {
-        $kb = [math]::Round((Get-Item $Zip).Length / 1KB)
-        throw "Link khong tra ve file zip (nhan $kb KB, co the la trang dang nhap). Kiem tra link chia se SharePoint: can kieu 'Anyone with the link'."
+    if ($Local) {
+        # 1b. Lay bo cai co san tren may, khong tai
+        if (-not (Test-Path -LiteralPath $SrcDir -PathType Container)) { throw "Khong co thu muc $SrcDir" }
+        $Pkg = (Resolve-Path -LiteralPath $SrcDir).Path
+        Write-Output "[$Name] Lay bo cai tu $Pkg"
+    } else {
+        # 1. Tai va giai nen goi cai (cung goi ma script FA12\<MA>_FA12.ps1 dang dung)
+        Write-Output "[$Name] Tai goi cai..."
+        Invoke-WebRequest -Uri $PkgUrl -OutFile $Zip -UseBasicParsing
+        # File zip bat dau bang "PK". Neu khong, SharePoint da tra ve trang HTML
+        # (thuong la trang dang nhap vi link chi chia se trong to chuc).
+        $fs = [IO.File]::OpenRead($Zip)
+        try { $b = New-Object byte[] 2; [void]$fs.Read($b, 0, 2) } finally { $fs.Close() }
+        if ($b[0] -ne 0x50 -or $b[1] -ne 0x4B) {
+            $kb = [math]::Round((Get-Item $Zip).Length / 1KB)
+            throw "Link khong tra ve file zip (nhan $kb KB, co the la trang dang nhap). Kiem tra link chia se SharePoint: can kieu 'Anyone with the link'."
     }
     try { Expand-Archive -Path $Zip -DestinationPath $Stage -Force }
     catch {
         $kb = [math]::Round((Get-Item $Zip).Length / 1KB)
         throw "File zip tai ve bi hong ($kb KB): $($_.Exception.Message). Kiem tra lai file zip tren SharePoint."
     }
+    }
 
     # 2. Tim thu muc bo cai trong goi (thu muc chua fastdb.xml)
-    $Src = Join-Path $Stage $Name
+    $Src = $Pkg
+    if (-not (Test-Path (Join-Path $Src "fastdb.xml"))) { $Src = Join-Path $Pkg $Name }
     if (-not (Test-Path (Join-Path $Src "fastdb.xml"))) {
-        $hit = Get-ChildItem $Stage -Recurse -Filter "fastdb.xml" | Select-Object -First 1
+        $hit = Get-ChildItem $Pkg -Recurse -Filter "fastdb.xml" | Select-Object -First 1
         if (-not $hit) { throw "Khong tim thay fastdb.xml trong goi cai" }
         $Src = $hit.DirectoryName
     }
@@ -103,7 +116,10 @@ try {
     $sh   = New-Object -ComObject WScript.Shell
     $args0 = ""
     $target = $null
-    $tpl = Get-ChildItem $Stage -Recurse -Filter "*.lnk" | Select-Object -First 1
+    $tpl = Get-ChildItem $Pkg -Recurse -Filter "*.lnk" | Select-Object -First 1
+    if (-not $tpl -and $Local) {   # bo cu de shortcut canh thu muc: C:\FAST\<MA>_FA12.lnk
+        $tpl = Get-Item -LiteralPath (Join-Path (Split-Path $Pkg -Parent) "$Name.lnk") -ErrorAction SilentlyContinue
+    }
     if ($tpl) {
         $old = $sh.CreateShortcut($tpl.FullName)
         $cand = $old.TargetPath -replace '^C:\\FAST\\', "$Root\"
