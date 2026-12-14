@@ -11,7 +11,7 @@
 #     $Codes = "HAN","VCN","SIC","SIT"
 #     iex (irm "https://raw.githubusercontent.com/JaxVN/RDPS/refs/heads/main/FA12_IDC/BuildFromLocal.ps1")
 #
-#   Them $MakeZip = $true de nen moi bo vua dung thanh
+#   Them $MakeZip = $true de nen moi bo vua dung (thu muc + shortcut) thanh
 #   C:\Soft\FAST\_zip\<MA>_FA12.zip (de upload len SharePoint).
 #
 # Bo cu trong C:\FAST giu nguyen. Moi ma chay rieng _Install.ps1 voi $SrcDir.
@@ -77,7 +77,11 @@ function Invoke-Build {
             $zip = Join-Path $zdir "${c}_FA12.zip"
             Remove-Item $zip -Force -ErrorAction SilentlyContinue
             Write-Output "[${c}_FA12] Nen $zip ..."
-            Compress-Archive -Path (Join-Path $NewRoot "${c}_FA12") -DestinationPath $zip
+            # Goi gom thu muc bo cai va shortcut, giong cac goi tren SharePoint
+            $items = @(Join-Path $NewRoot "${c}_FA12")
+            $lnk = Join-Path $NewRoot "${c}_FA12 - IDC 2027.lnk"
+            if (Test-Path -LiteralPath $lnk) { $items += $lnk } else { Write-Output "[${c}_FA12] Canh bao: khong thay $lnk, zip khong co shortcut" }
+            Compress-Archive -LiteralPath $items -DestinationPath $zip
             $ket += "$c : OK, zip $([math]::Round((Get-Item $zip).Length / 1MB)) MB"
         } else { $ket += "$c : OK" }
     }
