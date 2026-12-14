@@ -62,7 +62,11 @@ try {
         $kb = [math]::Round((Get-Item $Zip).Length / 1KB)
         throw "Link khong tra ve file zip (nhan $kb KB, co the la trang dang nhap). Kiem tra link chia se SharePoint: can kieu 'Anyone with the link'."
     }
-    Expand-Archive -Path $Zip -DestinationPath $Stage -Force
+    try { Expand-Archive -Path $Zip -DestinationPath $Stage -Force }
+    catch {
+        $kb = [math]::Round((Get-Item $Zip).Length / 1KB)
+        throw "File zip tai ve bi hong ($kb KB): $($_.Exception.Message). Kiem tra lai file zip tren SharePoint."
+    }
 
     # 2. Tim thu muc bo cai trong goi (thu muc chua fastdb.xml)
     $Src = Join-Path $Stage $Name
