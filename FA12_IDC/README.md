@@ -28,3 +28,16 @@ Invoke-Expression (Invoke-WebRequest "https://raw.githubusercontent.com/JaxVN/RD
 Script trả mã 0 khi xong, 1 khi lỗi (dòng `LOI:` trong output cho biết lỗi gì). Chạy lại được, file trong bộ mới sẽ được ghi đè và `fastdb.xml` sửa lại từ đầu.
 
 Ngày cutover: đổi IP thành tên DNS ở dòng `$IdcServer` trong `_Install.ps1` nếu cần.
+
+## Dựng bộ 2027 từ thư mục có sẵn trong C:\FAST
+
+Dùng khi gói zip trên SharePoint hỏng, hoặc khi có bộ FAST chép tay về máy. `BuildFromLocal.ps1` kiểm tra các thư mục `C:\FAST\<MÃ>_FA12` (fastdb.xml, DataSource, Port/FastLoader, SmStartup.exe, số file, dung lượng), rồi chạy `_Install.ps1` với `$SrcDir` để dựng `C:\Soft\FAST\<MÃ>_FA12` y như khi cài từ gói. Bộ cũ giữ nguyên. Mở PowerShell bằng **Run as administrator**:
+
+```powershell
+# Chỉ kiểm tra, không sửa gì
+iex (irm "https://raw.githubusercontent.com/JaxVN/RDPS/refs/heads/main/FA12_IDC/BuildFromLocal.ps1")
+
+# Dựng bộ 2027 cho các mã chọn; $MakeZip nén thêm vào C:\Soft\FAST\_zip để upload lên SharePoint
+$Codes = "HAN","VCN","SIC","SIT"; $MakeZip = $true
+iex (irm "https://raw.githubusercontent.com/JaxVN/RDPS/refs/heads/main/FA12_IDC/BuildFromLocal.ps1")
+```
