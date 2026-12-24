@@ -1,7 +1,7 @@
 # Cai FAST XDA FA11 tro ve IDC (Action1: "Deloy FA11_XDA")
 # Goi cai: XDA_FA11.zip tren SharePoint HIT, thu muc FA11. Cach cai nam trong FA11_IDC/_Install.ps1.
 $Code   = "XDA"
-$PkgUrl = "DIEN_LINK_TAI_XDA_FA11_ZIP"
+$PkgUrl = "https://kaglav.sharepoint.com/:u:/s/HIT/IQCGiDj14WTGQJQcNf_scrgfAcLp6UNbOFpWOFZABkmvlps?e=KzZn2w&download=1"
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Invoke-Expression (Invoke-WebRequest "https://raw.githubusercontent.com/JaxVN/RDPS/refs/heads/main/FA11_IDC/_Install.ps1" -UseBasicParsing).Content
